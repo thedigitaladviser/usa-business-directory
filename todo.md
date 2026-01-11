@@ -59,3 +59,6 @@
 - [x] Social sharing buttons
 - [x] Map integration for locations
 - [x] Image upload for listings
+
+## Documentation
+- [x] Create professional README for GitHub repository
