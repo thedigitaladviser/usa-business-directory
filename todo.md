@@ -62,3 +62,6 @@
 
 ## Documentation
 - [x] Create professional README for GitHub repository
+- [x] Add MIT LICENSE file
+- [x] Create sample business listings (10 across categories)
+- [x] Add CONTRIBUTING.md with guidelines
