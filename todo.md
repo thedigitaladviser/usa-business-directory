@@ -65,3 +65,6 @@
 - [x] Add MIT LICENSE file
 - [x] Create sample business listings (10 across categories)
 - [x] Add CONTRIBUTING.md with guidelines
+
+## Bug Fixes
+- [x] Fix DialogTitle accessibility error on /listings/create page
