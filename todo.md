@@ -1,0 +1,61 @@
+# USA Business Directory - Project TODO
+
+## Database & Backend
+- [x] Create database schema (categories, listings, favorites, reviews)
+- [x] Set up tRPC routers for all features
+- [x] Implement listing CRUD operations
+- [x] Implement category management
+- [x] Implement favorites functionality
+- [x] Implement reviews system
+- [x] Implement search and filtering
+
+## Homepage
+- [x] Design and implement hero section with search
+- [x] Create category grid with icons
+- [x] Build featured/top listings carousel
+- [x] Add new listings section
+- [x] Create platform benefits section
+- [x] Implement footer with links
+
+## Listings
+- [x] Create listings browse page with filters
+- [x] Implement listing detail page
+- [x] Add listing cards with all info
+- [x] Implement pagination
+- [x] Add sorting options
+- [x] Create sidebar with related listings
+
+## User Features
+- [x] User dashboard layout
+- [x] My listings management
+- [x] Create/edit listing form
+- [x] Favorites/saved listings page
+- [x] User profile settings
+
+## Admin Panel
+- [x] Admin dashboard overview
+- [x] Manage all listings (approve/reject/delete)
+- [x] Manage categories
+- [x] Manage users
+- [x] View analytics/stats
+
+## Multilingual Support
+- [x] Set up i18n infrastructure
+- [x] English translations
+- [x] Russian translations
+- [x] Language switcher component
+
+## UI/UX Improvements
+- [x] Modern, clean design system
+- [x] Responsive mobile design
+- [x] Search autocomplete
+- [x] Better category icons
+- [x] Loading states and skeletons
+- [x] Toast notifications
+- [x] Empty states
+
+## Additional Features
+- [x] Contact form for listings
+- [x] Social sharing buttons
+- [x] Map integration for locations
+- [x] Image upload for listings
