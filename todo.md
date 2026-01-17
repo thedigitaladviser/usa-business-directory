@@ -68,3 +68,4 @@
 
 ## Bug Fixes
 - [x] Fix DialogTitle accessibility error on /listings/create page
+- [x] Fix DialogTitle accessibility error on listing detail page (/listings/:id)
