@@ -76,3 +76,20 @@
 - [x] Build admin UI panel for managing administrators and moderators
 - [x] Add role-based access control for moderators
 - [x] Test user role management functionality
+
+## Email Notifications
+- [x] Create email notification service for role changes
+- [x] Send email when user is promoted to moderator/admin
+- [x] Send email when user role is changed or demoted
+
+## Activity Log
+- [x] Create activity_logs table in database schema
+- [x] Implement backend API for logging and retrieving activities
+- [x] Build activity log UI in admin panel
+- [x] Log all admin/moderator actions (approvals, rejections, role changes)
+
+## Moderator Dashboard
+- [x] Create dedicated moderator dashboard page
+- [x] Show pending listings awaiting approval
+- [x] Show pending reviews awaiting approval
+- [x] Add quick action buttons for approve/reject

@@ -187,3 +187,45 @@ export const articles = mysqlTable("articles", {
 
 export type Article = typeof articles.$inferSelect;
 export type InsertArticle = typeof articles.$inferInsert;
+
+
+/**
+ * Activity logs for tracking admin/moderator actions
+ */
+export const activityLogs = mysqlTable("activityLogs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(), // The admin/moderator who performed the action
+  targetUserId: int("targetUserId"), // For user-related actions (role changes)
+  targetListingId: int("targetListingId"), // For listing-related actions
+  targetReviewId: int("targetReviewId"), // For review-related actions
+  
+  actionType: mysqlEnum("actionType", [
+    // User actions
+    "user_role_changed",
+    "user_deleted",
+    // Listing actions
+    "listing_approved",
+    "listing_rejected",
+    "listing_deleted",
+    "listing_featured",
+    "listing_unfeatured",
+    // Review actions
+    "review_approved",
+    "review_deleted",
+    // Category actions
+    "category_created",
+    "category_updated",
+    "category_deleted",
+  ]).notNull(),
+  
+  // Additional details stored as JSON
+  details: text("details"), // JSON string with additional context
+  
+  // IP address for security auditing
+  ipAddress: varchar("ipAddress", { length: 45 }),
+  
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ActivityLog = typeof activityLogs.$inferSelect;
+export type InsertActivityLog = typeof activityLogs.$inferInsert;

@@ -5,6 +5,7 @@ import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import * as db from "./db";
+import { sendRoleChangeNotification } from "./emailNotifications";
 
 // Admin procedure - requires admin role
 const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
@@ -238,20 +239,41 @@ export const appRouter = router({
       }),
     approve: moderatorProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
+        const listing = await db.getListingById(input.id);
         await db.updateListing(input.id, { status: 'active' });
+        await db.logActivity({
+          userId: ctx.user.id,
+          actionType: 'listing_approved',
+          targetListingId: input.id,
+          details: { listingTitle: listing?.title },
+        });
         return { success: true };
       }),
     reject: moderatorProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
+        const listing = await db.getListingById(input.id);
         await db.updateListing(input.id, { status: 'rejected' });
+        await db.logActivity({
+          userId: ctx.user.id,
+          actionType: 'listing_rejected',
+          targetListingId: input.id,
+          details: { listingTitle: listing?.title },
+        });
         return { success: true };
       }),
     setFeatured: moderatorProcedure
       .input(z.object({ id: z.number(), featured: z.boolean() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
+        const listing = await db.getListingById(input.id);
         await db.updateListing(input.id, { isFeatured: input.featured });
+        await db.logActivity({
+          userId: ctx.user.id,
+          actionType: input.featured ? 'listing_featured' : 'listing_unfeatured',
+          targetListingId: input.id,
+          details: { listingTitle: listing?.title },
+        });
         return { success: true };
       }),
   }),
@@ -308,13 +330,23 @@ export const appRouter = router({
       }),
     approve: moderatorProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
         await db.approveReview(input.id);
+        await db.logActivity({
+          userId: ctx.user.id,
+          actionType: 'review_approved',
+          targetReviewId: input.id,
+        });
         return { success: true };
       }),
     delete: moderatorProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ ctx, input }) => {
+        await db.logActivity({
+          userId: ctx.user.id,
+          actionType: 'review_deleted',
+          targetReviewId: input.id,
+        });
         await db.deleteReview(input.id);
         return { success: true };
       }),
@@ -385,10 +417,50 @@ export const appRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         // Prevent self-demotion
-        if (ctx.user.id === input.userId && input.role !== 'admin') {
+        if (ctx.user.id === input.userId) {
           throw new TRPCError({ code: 'FORBIDDEN', message: 'Cannot change your own role' });
         }
+        
+        // Get the target user to check current role
+        const targetUser = await db.getUserById(input.userId);
+        if (!targetUser) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
+        }
+        
+        const oldRole = targetUser.role;
+        if (oldRole === input.role) {
+          return { success: true }; // No change needed
+        }
+        
+        // Update the role
         await db.updateUserRole(input.userId, input.role);
+        
+        // Log the activity
+        await db.logActivity({
+          userId: ctx.user.id,
+          actionType: 'user_role_changed',
+          targetUserId: input.userId,
+          details: {
+            oldRole,
+            newRole: input.role,
+            targetUserName: targetUser.name,
+            targetUserEmail: targetUser.email,
+          },
+        });
+        
+        // Send email notification
+        if (targetUser.email) {
+          sendRoleChangeNotification({
+            userName: targetUser.name || 'User',
+            userEmail: targetUser.email,
+            oldRole,
+            newRole: input.role,
+            changedByName: ctx.user.name || 'Administrator',
+          }, targetUser.preferredLanguage || 'en').catch(err => {
+            console.error('[Role Change] Failed to send notification:', err);
+          });
+        }
+        
         return { success: true };
       }),
     deleteUser: adminProcedure
@@ -403,6 +475,18 @@ export const appRouter = router({
         if (!user) {
           throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
         }
+        // Log the activity before deletion
+        await db.logActivity({
+          userId: ctx.user.id,
+          actionType: 'user_deleted',
+          targetUserId: input.userId,
+          details: {
+            deletedUserName: user.name,
+            deletedUserEmail: user.email,
+            deletedUserRole: user.role,
+          },
+        });
+        
         await db.deleteUser(input.userId);
         return { success: true };
       }),
@@ -426,6 +510,24 @@ export const appRouter = router({
         await db.updateListing(input.id, { status: 'rejected' });
         return { success: true };
       }),
+    // Activity log endpoints
+    activityLogs: adminProcedure
+      .input(z.object({ limit: z.number().default(50), offset: z.number().default(0) }).optional())
+      .query(async ({ input }) => {
+        return db.getActivityLogs(input?.limit || 50, input?.offset || 0);
+      }),
+    activityLogsCount: adminProcedure.query(async () => {
+      return db.getActivityLogsCount();
+    }),
+    // Pending reviews for moderator dashboard
+    pendingReviews: moderatorProcedure
+      .input(z.object({ limit: z.number().default(50), offset: z.number().default(0) }).optional())
+      .query(async ({ input }) => {
+        return db.getPendingReviews(input?.limit || 50, input?.offset || 0);
+      }),
+    pendingReviewsCount: moderatorProcedure.query(async () => {
+      return db.getPendingReviewsCount();
+    }),
   }),
 });
 

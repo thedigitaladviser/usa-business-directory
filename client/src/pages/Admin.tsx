@@ -47,6 +47,8 @@ import {
   UserCog,
   Crown,
   ShieldCheck,
+  Activity,
+  Shield,
 } from "lucide-react";
 import { Link } from "wouter";
 import { useState } from "react";
@@ -283,6 +285,49 @@ export default function Admin() {
                     </div>
                   </CardContent>
                 </Card>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                <Link href="/admin/users">
+                  <Card className="hover:bg-muted/50 transition-colors cursor-pointer h-full">
+                    <CardContent className="p-4 flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                        <UserCog className="h-5 w-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <p className="font-medium">{language === "en" ? "Staff Management" : "Управление персоналом"}</p>
+                        <p className="text-sm text-muted-foreground">{language === "en" ? "Manage admins & moderators" : "Управление админами и модераторами"}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+                <Link href="/admin/activity">
+                  <Card className="hover:bg-muted/50 transition-colors cursor-pointer h-full">
+                    <CardContent className="p-4 flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
+                        <Activity className="h-5 w-5 text-green-600" />
+                      </div>
+                      <div>
+                        <p className="font-medium">{language === "en" ? "Activity Log" : "Журнал активности"}</p>
+                        <p className="text-sm text-muted-foreground">{language === "en" ? "View all admin actions" : "Просмотр всех действий"}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+                <Link href="/moderator">
+                  <Card className="hover:bg-muted/50 transition-colors cursor-pointer h-full">
+                    <CardContent className="p-4 flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
+                        <Shield className="h-5 w-5 text-purple-600" />
+                      </div>
+                      <div>
+                        <p className="font-medium">{language === "en" ? "Moderator Dashboard" : "Панель модератора"}</p>
+                        <p className="text-sm text-muted-foreground">{language === "en" ? "Quick moderation tools" : "Быстрые инструменты модерации"}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
               </div>
 
               {/* Recent Pending */}

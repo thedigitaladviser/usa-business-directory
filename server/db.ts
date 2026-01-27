@@ -9,7 +9,8 @@ import {
   favorites, InsertFavorite,
   reviews, InsertReview,
   contactMessages, InsertContactMessage,
-  articles, InsertArticle
+  articles, InsertArticle,
+  activityLogs, InsertActivityLog, ActivityLog
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -624,4 +625,153 @@ export async function getCategoryListingCounts() {
   .groupBy(listings.categoryId);
   
   return result;
+}
+
+
+// ==================== ACTIVITY LOG QUERIES ====================
+
+export type ActivityActionType = 
+  | "user_role_changed"
+  | "user_deleted"
+  | "listing_approved"
+  | "listing_rejected"
+  | "listing_deleted"
+  | "listing_featured"
+  | "listing_unfeatured"
+  | "review_approved"
+  | "review_deleted"
+  | "category_created"
+  | "category_updated"
+  | "category_deleted";
+
+export interface LogActivityParams {
+  userId: number;
+  actionType: ActivityActionType;
+  targetUserId?: number;
+  targetListingId?: number;
+  targetReviewId?: number;
+  details?: Record<string, unknown>;
+  ipAddress?: string;
+}
+
+export async function logActivity(params: LogActivityParams) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Activity Log] Database not available, skipping log");
+    return;
+  }
+  
+  try {
+    await db.insert(activityLogs).values({
+      userId: params.userId,
+      actionType: params.actionType,
+      targetUserId: params.targetUserId || null,
+      targetListingId: params.targetListingId || null,
+      targetReviewId: params.targetReviewId || null,
+      details: params.details ? JSON.stringify(params.details) : null,
+      ipAddress: params.ipAddress || null,
+    });
+  } catch (error) {
+    console.error("[Activity Log] Failed to log activity:", error);
+  }
+}
+
+export async function getActivityLogs(limit = 50, offset = 0) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db.select({
+    log: activityLogs,
+    user: { id: users.id, name: users.name, email: users.email, role: users.role },
+  })
+  .from(activityLogs)
+  .innerJoin(users, eq(activityLogs.userId, users.id))
+  .orderBy(desc(activityLogs.createdAt))
+  .limit(limit)
+  .offset(offset);
+  
+  return result.map(r => ({
+    ...r.log,
+    user: r.user,
+    details: r.log.details ? JSON.parse(r.log.details) : null,
+  }));
+}
+
+export async function getActivityLogsCount() {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const result = await db.select({ count: sql<number>`count(*)` }).from(activityLogs);
+  return result[0]?.count || 0;
+}
+
+export async function getUserActivityLogs(userId: number, limit = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db.select()
+    .from(activityLogs)
+    .where(eq(activityLogs.userId, userId))
+    .orderBy(desc(activityLogs.createdAt))
+    .limit(limit);
+  
+  return result.map(log => ({
+    ...log,
+    details: log.details ? JSON.parse(log.details) : null,
+  }));
+}
+
+export async function getRecentActivityByType(actionType: ActivityActionType, limit = 10) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db.select({
+    log: activityLogs,
+    user: { id: users.id, name: users.name },
+  })
+  .from(activityLogs)
+  .innerJoin(users, eq(activityLogs.userId, users.id))
+  .where(eq(activityLogs.actionType, actionType))
+  .orderBy(desc(activityLogs.createdAt))
+  .limit(limit);
+  
+  return result.map(r => ({
+    ...r.log,
+    user: r.user,
+    details: r.log.details ? JSON.parse(r.log.details) : null,
+  }));
+}
+
+// ==================== PENDING REVIEWS QUERIES ====================
+
+export async function getPendingReviews(limit = 50, offset = 0) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db.select({
+    review: reviews,
+    user: { id: users.id, name: users.name, email: users.email },
+    listing: { id: listings.id, title: listings.title }
+  })
+  .from(reviews)
+  .innerJoin(users, eq(reviews.userId, users.id))
+  .innerJoin(listings, eq(reviews.listingId, listings.id))
+  .where(eq(reviews.isApproved, false))
+  .orderBy(desc(reviews.createdAt))
+  .limit(limit)
+  .offset(offset);
+  
+  return result.map(r => ({
+    ...r.review,
+    user: r.user,
+    listing: r.listing,
+  }));
+}
+
+export async function getPendingReviewsCount() {
+  const db = await getDb();
+  if (!db) return 0;
+  
+  const result = await db.select({ count: sql<number>`count(*)` }).from(reviews).where(eq(reviews.isApproved, false));
+  return result[0]?.count || 0;
 }

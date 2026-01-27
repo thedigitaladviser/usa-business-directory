@@ -14,6 +14,8 @@ import DashboardListings from "./pages/DashboardListings";
 import DashboardFavorites from "./pages/DashboardFavorites";
 import Admin from "./pages/Admin";
 import AdminUserManagement from "./pages/AdminUserManagement";
+import AdminActivityLog from "./pages/AdminActivityLog";
+import ModeratorDashboard from "./pages/ModeratorDashboard";
 
 function Router() {
   return (
@@ -27,6 +29,8 @@ function Router() {
       <Route path="/dashboard/favorites" component={DashboardFavorites} />
       <Route path="/admin" component={Admin} />
       <Route path="/admin/users" component={AdminUserManagement} />
+      <Route path="/admin/activity" component={AdminActivityLog} />
+      <Route path="/moderator" component={ModeratorDashboard} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
