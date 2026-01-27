@@ -13,6 +13,7 @@ import Dashboard from "./pages/Dashboard";
 import DashboardListings from "./pages/DashboardListings";
 import DashboardFavorites from "./pages/DashboardFavorites";
 import Admin from "./pages/Admin";
+import AdminUserManagement from "./pages/AdminUserManagement";
 
 function Router() {
   return (
@@ -25,6 +26,7 @@ function Router() {
       <Route path="/dashboard/listings" component={DashboardListings} />
       <Route path="/dashboard/favorites" component={DashboardFavorites} />
       <Route path="/admin" component={Admin} />
+      <Route path="/admin/users" component={AdminUserManagement} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

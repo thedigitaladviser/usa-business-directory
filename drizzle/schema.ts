@@ -11,7 +11,7 @@ export const users = mysqlTable("users", {
   phone: varchar("phone", { length: 20 }),
   avatar: text("avatar"),
   loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  role: mysqlEnum("role", ["user", "moderator", "admin"]).default("user").notNull(),
   preferredLanguage: varchar("preferredLanguage", { length: 5 }).default("en"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

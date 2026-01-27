@@ -69,3 +69,10 @@
 ## Bug Fixes
 - [x] Fix DialogTitle accessibility error on /listings/create page
 - [x] Fix DialogTitle accessibility error on listing detail page (/listings/:id)
+
+## User Role Management
+- [x] Update database schema to add moderator role
+- [x] Create backend API endpoints for user role management (list, update role, delete)
+- [x] Build admin UI panel for managing administrators and moderators
+- [x] Add role-based access control for moderators
+- [x] Test user role management functionality

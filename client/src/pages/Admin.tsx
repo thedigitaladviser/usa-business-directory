@@ -44,6 +44,9 @@ import {
   Trash2,
   Loader2,
   ShieldAlert,
+  UserCog,
+  Crown,
+  ShieldCheck,
 } from "lucide-react";
 import { Link } from "wouter";
 import { useState } from "react";
@@ -207,6 +210,10 @@ export default function Admin() {
               <TabsTrigger value="categories" className="gap-2">
                 <FolderTree className="h-4 w-4" />
                 {t("admin.categories")}
+              </TabsTrigger>
+              <TabsTrigger value="users" className="gap-2">
+                <UserCog className="h-4 w-4" />
+                {language === "en" ? "Staff" : "Сотрудники"}
               </TabsTrigger>
             </TabsList>
 
@@ -502,6 +509,36 @@ export default function Admin() {
                       ))}
                     </TableBody>
                   </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Users/Staff Tab */}
+            <TabsContent value="users">
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    {language === "en" ? "Staff Management" : "Управление сотрудниками"}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-center py-8">
+                    <UserCog className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">
+                      {language === "en" ? "Manage Administrators & Moderators" : "Управление администраторами и модераторами"}
+                    </h3>
+                    <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                      {language === "en" 
+                        ? "Add, edit, or remove staff members. Assign admin or moderator roles to users."
+                        : "Добавляйте, редактируйте или удаляйте сотрудников. Назначайте роли администратора или модератора."}
+                    </p>
+                    <Link href="/admin/users">
+                      <Button className="gap-2">
+                        <UserCog className="h-4 w-4" />
+                        {language === "en" ? "Open User Management" : "Открыть управление пользователями"}
+                      </Button>
+                    </Link>
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>

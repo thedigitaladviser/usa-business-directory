@@ -114,6 +114,55 @@ export async function updateUserPreferredLanguage(userId: number, language: stri
   await db.update(users).set({ preferredLanguage: language }).where(eq(users.id, userId));
 }
 
+export async function updateUserRole(userId: number, role: 'user' | 'moderator' | 'admin') {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(users).set({ role }).where(eq(users.id, userId));
+}
+
+export async function deleteUser(userId: number) {
+  const db = await getDb();
+  if (!db) return;
+  await db.delete(users).where(eq(users.id, userId));
+}
+
+export async function getAdminsAndModerators() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(users)
+    .where(or(eq(users.role, 'admin'), eq(users.role, 'moderator')))
+    .orderBy(desc(users.role), desc(users.createdAt));
+}
+
+export async function searchUsers(query: string, limit = 20) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(users)
+    .where(or(
+      like(users.name, `%${query}%`),
+      like(users.email, `%${query}%`)
+    ))
+    .orderBy(desc(users.createdAt))
+    .limit(limit);
+}
+
+export async function countUsersByRole() {
+  const db = await getDb();
+  if (!db) return { admins: 0, moderators: 0, users: 0 };
+  const result = await db.select({
+    role: users.role,
+    count: sql<number>`count(*)`
+  }).from(users).groupBy(users.role);
+  
+  const counts = { admins: 0, moderators: 0, users: 0 };
+  result.forEach(r => {
+    if (r.role === 'admin') counts.admins = r.count;
+    else if (r.role === 'moderator') counts.moderators = r.count;
+    else counts.users = r.count;
+  });
+  return counts;
+}
+
 // ==================== CATEGORY QUERIES ====================
 
 export async function getAllCategories() {

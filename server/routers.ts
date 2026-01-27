@@ -14,6 +14,14 @@ const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
   return next({ ctx });
 });
 
+// Moderator procedure - requires admin or moderator role
+const moderatorProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.user.role !== 'admin' && ctx.user.role !== 'moderator') {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Moderator access required' });
+  }
+  return next({ ctx });
+});
+
 export const appRouter = router({
   system: systemRouter,
   
@@ -222,25 +230,25 @@ export const appRouter = router({
         await db.deleteListing(input.id);
         return { success: true };
       }),
-    // Admin operations
-    pending: adminProcedure
+    // Moderation operations (accessible by admins and moderators)
+    pending: moderatorProcedure
       .input(z.object({ limit: z.number().default(50), offset: z.number().default(0) }).optional())
       .query(async ({ input }) => {
         return db.getPendingListings(input?.limit || 50, input?.offset || 0);
       }),
-    approve: adminProcedure
+    approve: moderatorProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.updateListing(input.id, { status: 'active' });
         return { success: true };
       }),
-    reject: adminProcedure
+    reject: moderatorProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.updateListing(input.id, { status: 'rejected' });
         return { success: true };
       }),
-    setFeatured: adminProcedure
+    setFeatured: moderatorProcedure
       .input(z.object({ id: z.number(), featured: z.boolean() }))
       .mutation(async ({ input }) => {
         await db.updateListing(input.id, { isFeatured: input.featured });
@@ -298,13 +306,13 @@ export const appRouter = router({
         });
         return { id };
       }),
-    approve: adminProcedure
+    approve: moderatorProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.approveReview(input.id);
         return { success: true };
       }),
-    delete: adminProcedure
+    delete: moderatorProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteReview(input.id);
@@ -357,6 +365,46 @@ export const appRouter = router({
       .input(z.object({ limit: z.number().default(100), offset: z.number().default(0) }).optional())
       .query(async ({ input }) => {
         return db.getAllUsers(input?.limit || 100, input?.offset || 0);
+      }),
+    // User Role Management
+    adminsAndModerators: adminProcedure.query(async () => {
+      return db.getAdminsAndModerators();
+    }),
+    searchUsers: adminProcedure
+      .input(z.object({ query: z.string().min(1) }))
+      .query(async ({ input }) => {
+        return db.searchUsers(input.query);
+      }),
+    userRoleCounts: adminProcedure.query(async () => {
+      return db.countUsersByRole();
+    }),
+    updateUserRole: adminProcedure
+      .input(z.object({
+        userId: z.number(),
+        role: z.enum(['user', 'moderator', 'admin'])
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Prevent self-demotion
+        if (ctx.user.id === input.userId && input.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Cannot change your own role' });
+        }
+        await db.updateUserRole(input.userId, input.role);
+        return { success: true };
+      }),
+    deleteUser: adminProcedure
+      .input(z.object({ userId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        // Prevent self-deletion
+        if (ctx.user.id === input.userId) {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Cannot delete your own account' });
+        }
+        // Check if user exists
+        const user = await db.getUserById(input.userId);
+        if (!user) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found' });
+        }
+        await db.deleteUser(input.userId);
+        return { success: true };
       }),
     allListings: adminProcedure
       .input(z.object({ limit: z.number().default(100), offset: z.number().default(0) }).optional())
